@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>NAIRE // NEUROMORPHIC AI REASONING ENGINE // CONCEPT DEMONSTRATION</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════
+   TOKENS
+═══════════════════════════════════════════════════════ */
+:root {
+  --bg:       #030a06;
+  --bg2:      #050e08;
+  --bg3:      #091410;
+  --panel:    #071210;
+  --border:   #0d2b1a;
+  --border2:  #174d2e;
+  --glow:     #00ff88;
+  --glow2:    #00c864;
+  --glow3:    #007a3d;
+  --amber:    #ffb300;
+  --red:      #ff3b3b;
+  --cyan:     #00d4ff;
+  --dim:      #1a3d28;
+  --txt:      #a0e8b8;
+  --txt2:     #5aaa78;
+  --txt3:     #2d6644;
+  --mono:     'Share Tech Mono', monospace;
+  --head:     'Orbitron', sans-serif;
+  --body:     'Rajdhani', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 13px; }
+
+body {
+  background: var(--bg);
+  color: var(--txt);
+  font-family: var(--mono);
+  min-height: 100vh;
+  overflow-x: hidden;
+  cursor: crosshair;
+}
+
+/* Scanline overlay */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 9998; pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg, transparent, transparent 3px,
+    rgba(0,255,136,0.015) 3px, rgba(0,255,136,0.015) 4px
+  );
+}
+
+/* Vignette */
+body::after {
+  content: '';
+  position: fixed; inset: 0; z-index: 9997; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.7) 100%);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg2); }
+::-webkit-scrollbar-thumb { background: var(--glow3); }
+
+/* ═══════════════════════════════════════════════════════
+   TOP BAR
+═══════════════════════════════════════════════════════ */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  height: 44px;
+  background: linear-gradient(90deg, rgba(0,255,136,0.06), rgba(0,200,100,0.04));
+  border-bottom: 1px solid var(--border2);
+  display: flex; align-items: center; padding: 0 20px; gap: 24px;
+}
+.topbar::after {
+  content: '';
+  position: absolute; bottom: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--glow), transparent);
+  opacity: 0.5;
+}
+.tb-logo {
+  font-family: var(--head);
+  font-size: 0.85rem;
+  font-weight: 900;
+  color: var(--glow);
+  letter-spacing: 4px;
+  text-shadow: 0 0 12px rgba(0,255,136,0.6);
+}
+.tb-sep { color: var(--txt3); font-size: 0.75rem; }
+.tb-status {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.68rem; color: var(--txt2);
+  letter-spacing: 2px;
+}
+.tb-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--glow);
+  box-shadow: 0 0 6px var(--glow);
+  animation: blink 2s infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.tb-clock {
+  margin-left: auto;
+  font-size: 0.72rem; color: var(--glow2); letter-spacing: 2px;
+}
+.tb-class {
+  font-family: var(--head);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--amber);
+  border: 1px solid var(--amber);
+  padding: 2px 8px;
+  border-radius: 1px;
+  text-shadow: 0 0 8px rgba(255,179,0,0.5);
+}
+
+/* ═══════════════════════════════════════════════════════
+   LAYOUT
+═══════════════════════════════════════════════════════ */
+.shell {
+  padding-top: 44px;
+  display: grid;
+  grid-template-columns: 320px 1fr 300px;
+  grid-template-rows: 1fr;
+  min-height: 100vh;
+  gap: 0;
+}
+
+/* ═══════════════════════════════════════════════════════
+   PANELS
+═══════════════════════════════════════════════════════ */
+.panel {
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.panel.right { border-right: none; border-left: 1px solid var(--border); }
+
+.panel-head {
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(0,255,136,0.03);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.ph-label {
+  font-family: var(--head);
+  font-size: 0.6rem;
+  letter-spacing: 3px;
+  color: var(--glow2);
+  font-weight: 700;
+}
+.ph-badge {
+  font-size: 0.58rem; letter-spacing: 1px;
+  color: var(--txt3); border: 1px solid var(--border2);
+  padding: 1px 6px;
+}
+
+.panel-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+/* ═══════════════════════════════════════════════════════
+   SECTION LABELS
+═══════════════════════════════════════════════════════ */
+.sec-label {
+  font-family: var(--head);
+  font-size: 0.55rem;
+  letter-spacing: 3px;
+  color: var(--txt3);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  display: flex; align-items: center; gap: 6px;
+}
+.sec-label::before { content:''; display:inline-block; width:12px; height:1px; background:var(--glow3); }
+
+/* ═══════════════════════════════════════════════════════
+   INPUT ZONE
+═══════════════════════════════════════════════════════ */
+.drop-zone {
+  border: 1px dashed var(--border2);
+  border-radius: 2px;
+  padding: 16px 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: rgba(0,255,136,0.02);
+  position: relative;
+  overflow: hidden;
+}
+.drop-zone:hover, .drop-zone.over {
+  border-color: var(--glow2);
+  background: rgba(0,255,136,0.05);
+  box-shadow: inset 0 0 20px rgba(0,255,136,0.06);
+}
+.dz-icon { font-size: 1.6rem; margin-bottom: 6px; opacity: 0.7; }
+.dz-title { font-family: var(--head); font-size: 0.65rem; letter-spacing: 2px; color: var(--glow2); margin-bottom: 4px; }
+.dz-sub { font-size: 0.62rem; color: var(--txt3); line-height: 1.5; }
+.dz-sub strong { color: var(--glow3); }
+#fileInput { display: none; }
+
+.file-list { display: flex; flex-direction: column; gap: 4px; }
+.file-item {
+  background: rgba(0,255,136,0.04);
+  border: 1px solid var(--border2);
+  padding: 5px 8px;
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.65rem;
+}
+.fi-type {
+  font-family: var(--head);
+  font-size: 0.55rem;
+  letter-spacing: 1px;
+  padding: 1px 5px;
+  border: 1px solid;
+  border-radius: 1px;
+  min-width: 38px;
+  text-align: center;
+}
+.fi-type.pdf  { color: var(--red);   border-color: var(--red);   }
+.fi-type.docx { color: var(--cyan);  border-color: var(--cyan);  }
+.fi-type.img  { color: var(--amber); border-color: var(--amber); }
+.fi-type.txt  { color: var(--glow);  border-color: var(--glow);  }
+.fi-name { flex: 1; color: var(--txt2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fi-size { color: var(--txt3); font-size: 0.6rem; }
+.fi-rm { cursor: pointer; color: var(--txt3); transition: color 0.15s; margin-left: auto; }
+.fi-rm:hover { color: var(--red); }
+
+/* Text input */
+.intel-input {
+  width: 100%;
+  background: rgba(0,255,136,0.03);
+  border: 1px solid var(--border2);
+  color: var(--txt);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  padding: 8px 10px;
+  resize: vertical;
+  min-height: 80px;
+  outline: none;
+  line-height: 1.6;
+  transition: border 0.15s;
+  border-radius: 1px;
+}
+.intel-input:focus { border-color: var(--glow3); }
+.intel-input::placeholder { color: var(--txt3); }
+
+/* Buttons */
+.btn-primary {
+  width: 100%;
+  padding: 10px;
+  font-family: var(--head);
+  font-weight: 700;
+  letter-spacing: 4px;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  background: transparent;
+  border: 1px solid var(--glow);
+  color: var(--glow);
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.btn-primary::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(0,255,136,0.1) 50%, transparent 100%);
+  transform: translateX(-100%);
+  transition: transform 0.5s;
+}
+.btn-primary:hover::before { transform: translateX(100%); }
+.btn-primary:hover {
+  background: rgba(0,255,136,0.08);
+  box-shadow: 0 0 16px rgba(0,255,136,0.2), inset 0 0 16px rgba(0,255,136,0.05);
+}
+.btn-primary:disabled {
+  border-color: var(--border2); color: var(--txt3); cursor: not-allowed;
+}
+.btn-primary:disabled::before { display: none; }
+
+.btn-sm {
+  padding: 5px 10px;
+  font-family: var(--head);
+  font-size: 0.58rem;
+  letter-spacing: 2px;
+  background: transparent;
+  border: 1px solid var(--border2);
+  color: var(--txt2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-sm:hover { border-color: var(--glow3); color: var(--glow2); }
+
+/* ═══════════════════════════════════════════════════════
+   MAIN AREA
+═══════════════════════════════════════════════════════ */
+.main {
+  overflow-y: auto;
+  padding: 16px;
+  display: flex; flex-direction: column; gap: 14px;
+  background: var(--bg);
+}
+
+/* Pipeline status bar */
+.pipeline-bar {
+  display: flex; align-items: center; gap: 0;
+  border: 1px solid var(--border2);
+  background: var(--panel);
+  overflow: hidden;
+}
+.pipe-step {
+  flex: 1;
+  padding: 8px 10px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  border-right: 1px solid var(--border);
+  position: relative;
+  transition: background 0.3s;
+}
+.pipe-step:last-child { border-right: none; }
+.pipe-step.active { background: rgba(0,255,136,0.06); }
+.pipe-step.done   { background: rgba(0,200,100,0.04); }
+.pipe-step.error  { background: rgba(255,59,59,0.06); }
+.ps-num {
+  font-family: var(--head);
+  font-size: 0.6rem;
+  color: var(--txt3);
+  font-weight: 700;
+}
+.ps-name {
+  font-family: var(--head);
+  font-size: 0.58rem;
+  letter-spacing: 1.5px;
+  color: var(--txt2);
+}
+.ps-status {
+  font-size: 0.55rem;
+  color: var(--txt3);
+}
+.pipe-step.active .ps-name { color: var(--glow); }
+.pipe-step.active .ps-num  { color: var(--glow); }
+.pipe-step.done   .ps-name { color: var(--glow2); }
+.pipe-step.done   .ps-status { color: var(--glow3); }
+.pipe-step.error  .ps-name { color: var(--red); }
+
+/* Progress bar */
+.progress-wrap {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  height: 3px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--glow3), var(--glow));
+  width: 0%;
+  transition: width 0.4s ease;
+  box-shadow: 0 0 8px var(--glow);
+}
+
+/* Alert tier */
+.alert-banner {
+  border: 1px solid var(--border);
+  padding: 12px 16px;
+  background: var(--panel);
+  display: flex; align-items: center; gap: 16px;
+  min-height: 58px;
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+.alert-banner::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: var(--border2);
+  transition: background 0.3s;
+}
+.alert-banner.CRITICAL::before { background: var(--red); box-shadow: 0 0 12px var(--red); }
+.alert-banner.HIGH::before     { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+.alert-banner.MEDIUM::before   { background: var(--cyan); }
+.alert-banner.LOW::before      { background: var(--glow); }
+.alert-banner.CRITICAL { border-color: rgba(255,59,59,0.3); background: rgba(255,59,59,0.04); animation: pulseRed 1.5s infinite; }
+.alert-banner.HIGH     { border-color: rgba(255,179,0,0.3); background: rgba(255,179,0,0.03); }
+.alert-banner.MEDIUM   { border-color: rgba(0,212,255,0.2); background: rgba(0,212,255,0.03); }
+@keyframes pulseRed {
+  0%,100%{box-shadow:0 0 0 rgba(255,59,59,0.2)}
+  50%{box-shadow:0 0 20px rgba(255,59,59,0.3)}
+}
+.tier-box {
+  font-family: var(--head);
+  font-weight: 900;
+  font-size: 1.0rem;
+  letter-spacing: 2px;
+  padding: 5px 12px;
+  border: 1px solid currentColor;
+  min-width: 95px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.tier-box.CRITICAL { color: var(--red); text-shadow: 0 0 8px var(--red); }
+.tier-box.HIGH     { color: var(--amber); }
+.tier-box.MEDIUM   { color: var(--cyan); }
+.tier-box.LOW      { color: var(--glow); }
+.tier-box.IDLE     { color: var(--txt3); }
+.alert-rec { flex: 1; }
+.ar-text { font-family: var(--head); font-size: 0.72rem; letter-spacing: 1px; color: var(--txt); margin-bottom: 3px; }
+.ar-meta  { font-size: 0.6rem; color: var(--txt3); }
+
+/* Stat row */
+.stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.stat-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 10px 12px;
+  position: relative;
+}
+.stat-card::after {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: var(--glow3);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.stat-card.lit::after { opacity: 1; }
+.stat-lbl { font-family: var(--head); font-size: 0.52rem; letter-spacing: 2px; color: var(--txt3); margin-bottom: 4px; }
+.stat-val { font-family: var(--head); font-size: 1.4rem; color: var(--glow); line-height: 1; transition: all 0.4s; }
+.stat-sub { font-size: 0.58rem; color: var(--txt3); margin-top: 2px; }
+
+/* Grid panels */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+.info-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.ip-head {
+  padding: 7px 12px;
+  background: rgba(0,255,136,0.03);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.ip-title { font-family: var(--head); font-size: 0.58rem; letter-spacing: 2px; color: var(--glow2); }
+.ip-body  { padding: 10px 12px; }
+
+/* Chunk cards */
+.chunk-grid { display: flex; flex-direction: column; gap: 6px; }
+.chunk-card {
+  background: rgba(0,255,136,0.03);
+  border: 1px solid var(--border);
+  padding: 8px 10px;
+  transition: border-color 0.2s;
+  cursor: default;
+}
+.chunk-card:hover { border-color: var(--glow3); }
+.cc-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.cc-id {
+  font-family: var(--head);
+  font-size: 0.55rem;
+  letter-spacing: 1px;
+  color: var(--glow3);
+  background: rgba(0,255,136,0.08);
+  padding: 1px 5px;
+  border: 1px solid var(--border2);
+}
+.cc-source {
+  font-size: 0.6rem;
+  color: var(--txt2);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cc-tier {
+  font-family: var(--head);
+  font-size: 0.52rem;
+  letter-spacing: 1px;
+  padding: 1px 5px;
+  border: 1px solid currentColor;
+}
+.cc-tier.critical { color: var(--red);   }
+.cc-tier.high     { color: var(--amber); }
+.cc-tier.medium   { color: var(--cyan);  }
+.cc-tier.low      { color: var(--glow);  }
+.cc-slots { display: grid; grid-template-columns: repeat(3,1fr); gap: 3px; margin-top: 4px; }
+.cc-slot {
+  font-size: 0.6rem; color: var(--txt3);
+  background: rgba(0,0,0,0.3);
+  padding: 2px 5px;
+  border-left: 2px solid var(--border2);
+}
+.cc-slot span { color: var(--glow2); }
+.cc-activation {
+  display: flex; align-items: center; gap: 6px;
+  margin-top: 5px;
+}
+.ca-label { font-size: 0.58rem; color: var(--txt3); min-width: 55px; }
+.ca-bar {
+  flex: 1; height: 3px; background: var(--dim);
+  border-radius: 1px; overflow: hidden;
+}
+.ca-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--glow3), var(--glow));
+  border-radius: 1px;
+  transition: width 0.8s ease;
+}
+.ca-val { font-size: 0.6rem; color: var(--glow2); min-width: 35px; text-align: right; }
+
+/* Scenario bars */
+.scenario-list { display: flex; flex-direction: column; gap: 5px; }
+.scen-item { display: flex; align-items: center; gap: 8px; }
+.scen-label { font-size: 0.62rem; color: var(--txt2); min-width: 120px; }
+.scen-bar-wrap { flex: 1; height: 14px; background: var(--dim); border: 1px solid var(--border); position: relative; }
+.scen-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--glow3), var(--glow));
+  transition: width 0.8s ease;
+  position: relative;
+}
+.scen-bar-fill::after {
+  content: '';
+  position: absolute; top: 0; right: 0; bottom: 0; width: 2px;
+  background: var(--glow);
+  box-shadow: 0 0 4px var(--glow);
+}
+.scen-pct { font-family: var(--head); font-size: 0.62rem; color: var(--glow); min-width: 38px; text-align: right; }
+
+/* Soar WMEs */
+.wme-list { display: flex; flex-direction: column; gap: 3px; }
+.wme-item {
+  font-size: 0.62rem;
+  padding: 3px 7px;
+  background: rgba(0,0,0,0.3);
+  border-left: 2px solid var(--border2);
+  transition: border-color 0.2s;
+}
+.wme-item.new { border-color: var(--glow); animation: wmeIn 0.4s ease; }
+@keyframes wmeIn { from{opacity:0;transform:translateX(-4px)} to{opacity:1;transform:none} }
+.wme-id   { color: var(--glow3); }
+.wme-attr { color: var(--txt2); }
+.wme-val  { color: var(--glow); }
+
+/* Log / trace */
+.trace-log {
+  font-size: 0.6rem;
+  line-height: 1.9;
+  color: var(--txt3);
+  max-height: 200px;
+  overflow-y: auto;
+  background: rgba(0,0,0,0.3);
+  padding: 8px;
+  border: 1px solid var(--border);
+}
+.tl-line { animation: tlIn 0.3s ease; }
+@keyframes tlIn { from{opacity:0} to{opacity:1} }
+.tl-line.system  { color: var(--txt3); }
+.tl-line.actr    { color: var(--cyan); }
+.tl-line.soar    { color: var(--amber); }
+.tl-line.snn     { color: var(--glow2); }
+.tl-line.result  { color: var(--glow); font-weight: bold; }
+.tl-line.warn    { color: var(--red); }
+.tl-line::before { content: '▸ '; opacity: 0.5; }
+
+/* Spike chart */
+.spike-chart {
+  display: flex; align-items: flex-end;
+  height: 40px; gap: 2px;
+  padding: 2px 0;
+}
+.spike-col {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-end;
+}
+.spike-bar {
+  width: 100%;
+  min-height: 2px;
+  background: var(--glow3);
+  transition: height 0.5s ease;
+  border-radius: 1px 1px 0 0;
+}
+
+/* Saliency */
+.sal-bars { display: flex; flex-direction: column; gap: 5px; }
+.sal-row { display: flex; align-items: center; gap: 8px; }
+.sal-name { font-size: 0.6rem; color: var(--txt2); min-width: 60px; text-transform: uppercase; letter-spacing: 1px; }
+.sal-bg { flex: 1; height: 6px; background: var(--dim); border-radius: 2px; overflow: hidden; }
+.sal-fill { height: 100%; background: var(--glow); border-radius: 2px; transition: width 0.8s ease; }
+.sal-pct { font-size: 0.6rem; color: var(--glow2); min-width: 32px; text-align: right; }
+
+/* Empty state */
+.empty { 
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; padding: 30px 20px; gap: 8px;
+  color: var(--txt3);
+}
+.empty-icon { font-size: 2rem; opacity: 0.3; }
+.empty-txt  { font-family: var(--head); font-size: 0.6rem; letter-spacing: 2px; }
+.empty-sub  { font-size: 0.62rem; text-align: center; line-height: 1.6; }
+
+/* Right panel content */
+.op-log { display: flex; flex-direction: column; gap: 4px; }
+.op-item {
+  padding: 5px 8px;
+  background: rgba(0,255,136,0.03);
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--border2);
+  transition: all 0.2s;
+}
+.op-item.selected { border-left-color: var(--glow); background: rgba(0,255,136,0.05); }
+.op-name { font-family: var(--head); font-size: 0.62rem; color: var(--glow2); letter-spacing: 1px; }
+.op-pref { font-size: 0.55rem; color: var(--txt3); }
+.op-cycle { font-size: 0.55rem; color: var(--txt3); text-align: right; }
+.op-desc  { font-size: 0.6rem; color: var(--txt2); margin-top: 2px; }
+
+.prod-list { display: flex; flex-direction: column; gap: 3px; }
+.prod-item {
+  padding: 4px 7px;
+  background: rgba(0,0,0,0.3);
+  border-left: 2px solid var(--border2);
+  display: flex; align-items: center; gap: 8px;
+}
+.prod-item.fired { border-left-color: var(--glow2); }
+.prod-item.firing { border-left-color: var(--glow); animation: prodFire 0.3s ease; }
+@keyframes prodFire { 0%{background:rgba(0,255,136,0.15)} 100%{background:rgba(0,0,0,0.3)} }
+.prod-name { font-size: 0.6rem; color: var(--txt2); flex: 1; }
+.prod-item.fired .prod-name   { color: var(--glow2); }
+.prod-item.firing .prod-name  { color: var(--glow); }
+.prod-u  { font-family: var(--head); font-size: 0.58rem; color: var(--txt3); }
+.prod-item.fired .prod-u   { color: var(--glow3); }
+.prod-cnt { font-size: 0.55rem; color: var(--txt3); min-width: 24px; text-align: right; }
+
+/* Forecast */
+.forecast-box {
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--border2);
+  padding: 12px;
+  text-align: center;
+}
+.fc-scenario { font-family: var(--head); font-size: 0.72rem; letter-spacing: 2px; color: var(--glow); margin-bottom: 5px; }
+.fc-window   { font-size: 1.2rem; color: var(--txt); margin-bottom: 4px; }
+.fc-conf     { font-size: 0.65rem; color: var(--glow2); }
+
+/* Loading overlay */
+.loading-overlay {
+  position: fixed; inset: 0; z-index: 999;
+  background: rgba(3,10,6,0.92);
+  display: none; align-items: center; justify-content: center;
+  flex-direction: column; gap: 20px;
+}
+.loading-overlay.visible { display: flex; }
+.lo-ring {
+  width: 60px; height: 60px;
+  border: 1px solid var(--glow3);
+  border-top-color: var(--glow);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  box-shadow: 0 0 16px rgba(0,255,136,0.2);
+}
+@keyframes spin { to{transform:rotate(360deg)} }
+.lo-title { font-family: var(--head); font-size: 0.78rem; letter-spacing: 4px; color: var(--glow); }
+.lo-step  { font-size: 0.65rem; color: var(--txt3); letter-spacing: 1px; min-height: 1em; }
+
+/* Tabs */
+.tabs { display: flex; border-bottom: 1px solid var(--border); }
+.tab-btn {
+  font-family: var(--head);
+  font-size: 0.55rem;
+  letter-spacing: 2px;
+  padding: 7px 12px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--txt3);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.tab-btn.active { color: var(--glow); border-bottom-color: var(--glow); }
+.tab-btn:hover  { color: var(--txt2); }
+.tab-pane { display: none; padding: 12px; }
+.tab-pane.active { display: block; }
+
+/* Impasse */
+.impasse-box {
+  border: 1px solid rgba(255,179,0,0.4);
+  background: rgba(255,179,0,0.04);
+  padding: 8px 10px;
+}
+.ib-title { font-family: var(--head); font-size: 0.6rem; letter-spacing: 2px; color: var(--amber); margin-bottom: 4px; }
+.ib-body  { font-size: 0.6rem; color: var(--txt2); line-height: 1.6; }
+
+/* Keyword tags */
+.kw-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.kw-tag {
+  font-size: 0.6rem;
+  padding: 2px 7px;
+  border: 1px solid;
+  border-radius: 1px;
+}
+.kw-tag.critical { color: var(--red);   border-color: rgba(255,59,59,0.4);   background: rgba(255,59,59,0.06); }
+.kw-tag.high     { color: var(--amber); border-color: rgba(255,179,0,0.4);   background: rgba(255,179,0,0.05); }
+.kw-tag.medium   { color: var(--cyan);  border-color: rgba(0,212,255,0.3);   background: rgba(0,212,255,0.04); }
+.kw-tag.low      { color: var(--txt2);  border-color: var(--border2);        background: transparent; }
+
+/* Radar animation */
+.radar-wrap {
+  width: 80px; height: 80px;
+  position: relative;
+  margin: 0 auto;
+}
+.radar-circle {
+  position: absolute; inset: 0;
+  border: 1px solid rgba(0,255,136,0.2);
+  border-radius: 50%;
+}
+.radar-circle:nth-child(2) { inset: 16px; }
+.radar-circle:nth-child(3) { inset: 32px; }
+.radar-sweep {
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 330deg, rgba(0,255,136,0.4) 360deg);
+  animation: radarSpin 3s linear infinite;
+}
+@keyframes radarSpin { to { transform: rotate(360deg); } }
+.radar-dot {
+  position: absolute;
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--glow);
+  box-shadow: 0 0 4px var(--glow);
+  transform: translate(-50%,-50%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.radar-dot.active { opacity: 1; animation: dotPulse 1s ease infinite; }
+@keyframes dotPulse { 50% { opacity: 0.4; } }
+
+/* Watermark */
+.watermark {
+  position: fixed;
+  bottom: 20px; right: 20px;
+  font-family: var(--head);
+  font-size: 0.52rem;
+  letter-spacing: 2px;
+  color: rgba(0,255,136,0.12);
+  z-index: 50;
+  pointer-events: none;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="lo-ring"></div>
+  <div class="lo-title">PROCESSING INTELLIGENCE</div>
+  <div class="lo-step" id="loStep">Initializing NAIRE pipeline…</div>
+</div>
+
+<div class="watermark">NAIRE // CONCEPT DEMONSTRATION // PROPRIETARY</div>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="tb-logo">NAIRE</div>
+  <div class="tb-sep">//</div>
+  <div class="tb-status"><div class="tb-dot"></div>ENGINE ONLINE</div>
+  <div class="tb-sep">//</div>
+  <div class="tb-status" id="sessionCount">SESSION 0000</div>
+  <div class="tb-class">CONCEPT DEMO</div>
+  <div class="tb-clock" id="clock">--:--:-- UTC</div>
+</header>
+
+<!-- SHELL -->
+<div class="shell">
+
+  <!-- ═══ LEFT: INPUT ═══ -->
+  <aside class="panel">
+    <div class="panel-head">
+      <span class="ph-label">DATA INGESTION</span>
+      <span class="ph-badge">LAYER 1 INPUT</span>
+    </div>
+    <div class="panel-body">
+
+      <!-- Drop zone -->
+      <div>
+        <div class="sec-label">Source Documents</div>
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+          <div class="dz-icon">⬡</div>
+          <div class="dz-title">DROP FILES HERE</div>
+          <div class="dz-sub">
+            <strong>PDF</strong> · <strong>DOCX</strong> · <strong>Images</strong> · <strong>TXT</strong><br>
+            Click or drag to load intelligence sources
+          </div>
+        </div>
+        <input type="file" id="fileInput" multiple accept=".pdf,.docx,.doc,.txt,.png,.jpg,.jpeg,.gif,.bmp,.webp">
+      </div>
+
+      <!-- File list -->
+      <div id="fileList" class="file-list" style="display:none">
+        <div class="sec-label">Loaded Sources <button class="btn-sm" onclick="clearFiles()" style="margin-left:auto">CLEAR ALL</button></div>
+        <div id="fileItems"></div>
+      </div>
+
+      <!-- Text input -->
+      <div>
+        <div class="sec-label">Raw Intelligence Text</div>
+        <textarea class="intel-input" id="intelText" placeholder="Paste SIGINT intercept, field report, or raw intelligence text…&#10;&#10;Examples:&#10;• Convoy movement detected near sector&#10;• SIGINT intercept: resupply, staging&#10;• Unusual activity at coordinates…"></textarea>
+      </div>
+
+      <!-- Presets -->
+      <div>
+        <div class="sec-label">Demo Presets</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">
+          <button class="btn-sm" onclick="loadPreset('border')">⚠ Border Escalation</button>
+          <button class="btn-sm" onclick="loadPreset('cyber')">⚡ Cyber Intrusion</button>
+          <button class="btn-sm" onclick="loadPreset('logistics')">► Logistics Mvmt</button>
+          <button class="btn-sm" onclick="loadPreset('routine')">✓ Routine Patrol</button>
+        </div>
+      </div>
+
+      <!-- Analyse -->
+      <button class="btn-primary" id="analyzeBtn" onclick="runAnalysis()">⬡ INITIATE ANALYSIS</button>
+
+    </div>
+  </aside>
+
+  <!-- ═══ MAIN: PIPELINE OUTPUT ═══ -->
+  <main class="main">
+
+    <!-- Pipeline stages -->
+    <div class="pipeline-bar" id="pipelineBar">
+      <div class="pipe-step" id="ps1"><div class="ps-num">01</div><div class="ps-name">SNN ENCODE</div><div class="ps-status" id="pss1">STANDBY</div></div>
+      <div class="pipe-step" id="ps2"><div class="ps-num">02</div><div class="ps-name">ANOMALY DETECT</div><div class="ps-status" id="pss2">STANDBY</div></div>
+      <div class="pipe-step" id="ps3"><div class="ps-num">03</div><div class="ps-name">CHUNK EXTRACT</div><div class="ps-status" id="pss3">STANDBY</div></div>
+      <div class="pipe-step" id="ps4"><div class="ps-num">04</div><div class="ps-name">ACT-R TRIAGE</div><div class="ps-status" id="pss4">STANDBY</div></div>
+      <div class="pipe-step" id="ps5"><div class="ps-num">05</div><div class="ps-name">SOAR REASON</div><div class="ps-status" id="pss5">STANDBY</div></div>
+      <div class="pipe-step" id="ps6"><div class="ps-num">06</div><div class="ps-name">ASSESSMENT</div><div class="ps-status" id="pss6">STANDBY</div></div>
+    </div>
+
+    <!-- Progress -->
+    <div class="progress-wrap"><div class="progress-fill" id="progressFill"></div></div>
+
+    <!-- Alert banner -->
+    <div class="alert-banner" id="alertBanner">
+      <div class="tier-box IDLE" id="tierBox">IDLE</div>
+      <div class="alert-rec">
+        <div class="ar-text" id="alertRec">Awaiting intelligence input. Load sources and initiate analysis.</div>
+        <div class="ar-meta" id="alertMeta">No active session</div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-row">
+      <div class="stat-card" id="sc1">
+        <div class="stat-lbl">CONCERN LEVEL</div>
+        <div class="stat-val" id="svConcern">—</div>
+        <div class="stat-sub">ACT-R output</div>
+      </div>
+      <div class="stat-card" id="sc2">
+        <div class="stat-lbl">ANOMALY SCORE</div>
+        <div class="stat-val" id="svAnomaly">—</div>
+        <div class="stat-sub">Isolation Forest</div>
+      </div>
+      <div class="stat-card" id="sc3">
+        <div class="stat-lbl">CONFIDENCE</div>
+        <div class="stat-val" id="svConf">—</div>
+        <div class="stat-sub">Final blended</div>
+      </div>
+      <div class="stat-card" id="sc4">
+        <div class="stat-lbl">CHUNKS FORMED</div>
+        <div class="stat-val" id="svChunks">—</div>
+        <div class="stat-sub">DM entries</div>
+      </div>
+    </div>
+
+    <!-- Middle grid -->
+    <div class="grid-3">
+
+      <!-- Spike activity -->
+      <div class="info-panel">
+        <div class="ip-head"><span class="ip-title">SNN SPIKE ACTIVITY</span></div>
+        <div class="ip-body">
+          <div class="spike-chart" id="spikeChart">
+            <div style="color:var(--txt3);font-size:0.6rem;align-self:center;width:100%;text-align:center">No data</div>
+          </div>
+          <div style="margin-top:6px;font-size:0.58rem;color:var(--txt3)">
+            16-neuron rate activity · STDP ΔW: <span id="stdpDw" style="color:var(--glow2)">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Saliency -->
+      <div class="info-panel">
+        <div class="ip-head"><span class="ip-title">MODALITY SALIENCY</span></div>
+        <div class="ip-body">
+          <div class="sal-bars" id="salBars">
+            <div style="color:var(--txt3);font-size:0.6rem">No data</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Forecast -->
+      <div class="info-panel">
+        <div class="ip-head"><span class="ip-title">TEMPORAL FORECAST</span></div>
+        <div class="ip-body">
+          <div class="forecast-box">
+            <div class="fc-scenario" id="fcScenario">—</div>
+            <div class="fc-window" id="fcWindow">—</div>
+            <div class="fc-conf" id="fcConf">—</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Lower grid: keywords + scenarios -->
+    <div class="grid-2">
+
+      <!-- Keywords -->
+      <div class="info-panel">
+        <div class="ip-head"><span class="ip-title">MATCHED KEYWORDS</span></div>
+        <div class="ip-body">
+          <div class="kw-row" id="kwRow">
+            <div style="color:var(--txt3);font-size:0.6rem">No keywords matched</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scenarios -->
+      <div class="info-panel">
+        <div class="ip-head"><span class="ip-title">SCENARIO PROBABILITIES</span><span style="font-size:0.55rem;color:var(--txt3)">Soar ACH</span></div>
+        <div class="ip-body">
+          <div class="scenario-list" id="scenList">
+            <div style="color:var(--txt3);font-size:0.6rem">No scenarios computed</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Chunks formed -->
+    <div class="info-panel">
+      <div class="ip-head"><span class="ip-title">DECLARATIVE MEMORY CHUNKS</span><span style="font-size:0.55rem;color:var(--txt3)">ACT-R DM — formed from ingested sources</span></div>
+      <div class="ip-body">
+        <div class="chunk-grid" id="chunkGrid">
+          <div class="empty">
+            <div class="empty-icon">◈</div>
+            <div class="empty-txt">NO CHUNKS FORMED</div>
+            <div class="empty-sub">Ingest documents to form declarative memory chunks</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ═══ RIGHT: COGNITIVE TRACE ═══ -->
+  <aside class="panel right">
+    <div class="panel-head">
+      <span class="ph-label">COGNITIVE TRACE</span>
+      <span class="ph-badge">LIVE LOG</span>
+    </div>
+    <div class="panel-body" style="padding:8px;gap:8px">
+
+      <!-- Tabs -->
+      <div class="info-panel" style="flex:1">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('actr')">ACT-R</button>
+          <button class="tab-btn" onclick="switchTab('soar')">SOAR</button>
+          <button class="tab-btn" onclick="switchTab('log')">SYSTEM LOG</button>
+        </div>
+        <div class="tab-pane active" id="tab-actr">
+          <div style="margin-bottom:8px">
+            <div class="sec-label">Productions</div>
+            <div class="prod-list" id="prodList">
+              <div style="color:var(--txt3);font-size:0.6rem;padding:4px">Awaiting analysis…</div>
+            </div>
+          </div>
+          <div>
+            <div class="sec-label">Cycle Trace</div>
+            <div class="trace-log" id="actrTrace">
+              <div class="tl-line system">SYSTEM READY — ACT-R 6.0 production system initialized</div>
+              <div class="tl-line system">Declarative memory: 5 threat schemas loaded</div>
+              <div class="tl-line system">Procedural memory: 8 productions registered</div>
+            </div>
+          </div>
+        </div>
+        <div class="tab-pane" id="tab-soar">
+          <div style="margin-bottom:8px">
+            <div class="sec-label">Operator Log</div>
+            <div class="op-log" id="opLog">
+              <div style="color:var(--txt3);font-size:0.6rem;padding:4px">Awaiting analysis…</div>
+            </div>
+          </div>
+          <div style="margin-bottom:8px">
+            <div class="sec-label">Working Memory (WMEs)</div>
+            <div class="wme-list" id="wmeList">
+              <div style="color:var(--txt3);font-size:0.6rem;padding:4px">WM empty</div>
+            </div>
+          </div>
+          <div id="impasseContainer"></div>
+        </div>
+        <div class="tab-pane" id="tab-log">
+          <div class="sec-label">Pipeline Log</div>
+          <div class="trace-log" id="sysLog" style="max-height:400px">
+            <div class="tl-line system">NAIRE concept demonstration initialized</div>
+            <div class="tl-line system">Awaiting data ingestion…</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+</div><!-- /shell -->
+
+<script>
+// ══════════════════════════════════════════════════════════
+//  CLOCK
+// ══════════════════════════════════════════════════════════
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toUTCString().split(' ')[4] + ' UTC';
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ══════════════════════════════════════════════════════════
+//  FILE HANDLING
+// ══════════════════════════════════════════════════════════
+let loadedFiles = [];
+let sessionNum = 1000;
+
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('over');
+  handleFiles([...e.dataTransfer.files]);
+});
+fileInput.addEventListener('change', () => handleFiles([...fileInput.files]));
+
+function handleFiles(files) {
+  files.forEach(f => {
+    if (!loadedFiles.find(x => x.name === f.name)) {
+      loadedFiles.push(f);
+    }
+  });
+  renderFileList();
+  sysLog(`Loaded ${files.length} source file(s): ${files.map(f=>f.name).join(', ')}`);
+}
+
+function getFileType(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  if (ext === 'pdf')  return 'pdf';
+  if (['docx','doc'].includes(ext)) return 'docx';
+  if (['png','jpg','jpeg','gif','bmp','webp'].includes(ext)) return 'img';
+  return 'txt';
+}
+
+function fmtSize(bytes) {
+  if (bytes < 1024) return bytes + 'B';
+  if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + 'KB';
+  return (bytes/(1024*1024)).toFixed(1) + 'MB';
+}
+
+function renderFileList() {
+  const fl = document.getElementById('fileList');
+  const fi = document.getElementById('fileItems');
+  if (!loadedFiles.length) { fl.style.display = 'none'; return; }
+  fl.style.display = 'block';
+  fi.innerHTML = loadedFiles.map((f,i) => {
+    const t = getFileType(f.name);
+    const short = f.name.length > 22 ? f.name.slice(0,20)+'…' : f.name;
+    return `<div class="file-item">
+      <span class="fi-type ${t}">${t.toUpperCase()}</span>
+      <span class="fi-name" title="${f.name}">${short}</span>
+      <span class="fi-size">${fmtSize(f.size)}</span>
+      <span class="fi-rm" onclick="removeFile(${i})">✕</span>
+    </div>`;
+  }).join('');
+}
+
+function removeFile(i) {
+  loadedFiles.splice(i, 1);
+  renderFileList();
+}
+
+function clearFiles() {
+  loadedFiles = [];
+  fileInput.value = '';
+  renderFileList();
+}
+
+// ══════════════════════════════════════════════════════════
+//  PRESETS
+// ══════════════════════════════════════════════════════════
+const PRESETS = {
+  border: `PRIORITY INTELLIGENCE REPORT — BORDER SECTOR ALPHA-7
+Classification: SECRET//NOFORN
+DTG: Current
+
+Field Report: Unusual convoy movement detected in border region. 
+Approximately 12-15 vehicles staged 8km from northern crossing point.
+SIGINT intercepts contain keywords: resupply, staging, mobilize, armed units.
+Satellite imagery confirms vehicle staging pattern inconsistent with routine logistics.
+Drone surveillance indicates troop movements escalating over past 6 hours.
+Multiple armed units observed repositioning toward perimeter.
+Border crossing activity up 340% from 30-day baseline.
+Assessment: HOSTILE INTENT indicators present. Escalation probability HIGH.
+Recommend immediate ISR tasking and contingency posture review.`,
+
+  cyber: `CYBER THREAT INTELLIGENCE BULLETIN
+Source: Multi-INT fusion (SIGINT/OSINT/Technical)
+Priority: HIGH
+
+Anomalous network activity detected across critical infrastructure sector.
+Multiple reconnaissance probes logged against SCADA systems at 03:15-04:42 UTC.
+SIGINT intercept flagged phrases: infiltrate, breach target, attack vector confirmed.
+IP ranges consistent with known APT actor TTPs.
+Unusual data exfiltration pattern observed: 2.3TB outbound to non-attributed endpoints.
+Targeted systems: power grid control interfaces, water treatment SCADA.
+Malware signature matches campaign attributed to hostile state actor.
+Attack sophistication: ADVANCED — zero-day exploitation indicators present.
+Timeline: Active intrusion. Lateral movement in progress.`,
+
+  logistics: `ROUTINE LOGISTICS MOVEMENT REPORT
+Source: Ground observation / HUMINT
+Priority: ROUTINE
+
+Scheduled convoy observed departing forward operating base at 0600 local.
+Vehicles: 8 trucks, 2 escort vehicles. Standard military markings.
+Cargo: Supply manifest confirmed — food, fuel, medical resupply.
+Movement authorized under Order 2847-B, dated current week.
+Route: Standard resupply corridor, previously cleared.
+No unusual activity or hostile indicators observed.
+Personnel behavior consistent with administrative movement.
+Weather: Clear. Visibility 15km.
+ETA destination: 1400 local.
+This movement is consistent with scheduled quarterly resupply operations.
+No threat indicators. Routine monitoring recommended.`,
+
+  routine: `SECTOR PATROL REPORT — ALPHA TEAM
+Date/Time: Current
+Location: Northern Perimeter, Sector 4
+
+Conducted routine patrol of assigned sector per standing orders.
+No unusual activity observed during patrol period.
+Civilian population behavior: Normal. No indicators of concern.
+Infrastructure status: Nominal. No damage or tampering observed.
+Perimeter integrity: Confirmed secure at all checkpoints.
+Weather conditions: Clear, visibility unrestricted.
+Contact with friendly forces: Routine radio check completed.
+No SIGINT indicators received during patrol window.
+Training exercise scheduled for next week — preparation activities ongoing.
+Assessment: ROUTINE. No action required beyond standard monitoring.
+Next scheduled patrol: Per standard rotation.`
+};
+
+function loadPreset(key) {
+  document.getElementById('intelText').value = PRESETS[key];
+  sysLog(`Preset loaded: ${key.toUpperCase()}`);
+}
+
+// ══════════════════════════════════════════════════════════
+//  LOGGING
+// ══════════════════════════════════════════════════════════
+function sysLog(msg, type = 'system') {
+  const log = document.getElementById('sysLog');
+  const div = document.createElement('div');
+  div.className = `tl-line ${type}`;
+  div.textContent = msg;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+function actrLog(msg, type = 'actr') {
+  const log = document.getElementById('actrTrace');
+  const div = document.createElement('div');
+  div.className = `tl-line ${type}`;
+  div.textContent = msg;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+// ══════════════════════════════════════════════════════════
+//  TABS
+// ══════════════════════════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ══════════════════════════════════════════════════════════
+//  PIPELINE HELPERS
+// ══════════════════════════════════════════════════════════
+function setPipeStep(n, state, status) {
+  const el = document.getElementById('ps' + n);
+  el.className = 'pipe-step ' + state;
+  document.getElementById('pss' + n).textContent = status;
+}
+function setProgress(pct) {
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+// ══════════════════════════════════════════════════════════
+//  SIMULATED ANALYSIS ENGINE
+// ══════════════════════════════════════════════════════════
+
+const KEYWORDS = {
+  critical: ['attack','incursion','breach','hostile','armed','explosive','weapon','strike','assault','infiltrate','zero-day','malware','intrusion'],
+  high:     ['convoy','resupply','mobilize','reposition','surveillance','intercept','staging','escalation','reconnaissance','anomalous','exfiltration','apt'],
+  medium:   ['movement','unusual','pattern','border','perimeter','signal','increased','activity','probe','lateral'],
+  low:      ['report','observed','noted','scheduled','routine','update','briefing','patrol','training','exercise']
+};
+const KW_WEIGHTS = { critical:1.0, high:0.7, medium:0.4, low:0.1 };
+
+const SCENARIOS = [
+  { key:'offensive_incursion',  label:'Offensive Incursion',  base:0.30, kws:['attack','assault','breach','incursion','hostile'], desc:'Direct kinetic action' },
+  { key:'resupply_operation',   label:'Resupply / Logistics', base:0.20, kws:['resupply','convoy','logistics','transport'],        desc:'Logistical movement'  },
+  { key:'surveillance_probe',   label:'Surveillance Probe',   base:0.25, kws:['surveillance','reconnaissance','probe','isr'],      desc:'ISR collection'       },
+  { key:'deception_operation',  label:'Deception / Feint',    base:0.15, kws:['staging','mobilize','positioned'],                  desc:'Masking true intent'  },
+  { key:'routine_activity',     label:'Routine Activity',     base:0.10, kws:['routine','scheduled','training','exercise'],        desc:'Normal operations'    },
+];
+
+const ACT_R_PRODS = [
+  { name:'encode-snn-state',       u:0.90, desc:'Write sensor output to imaginal buffer'  },
+  { name:'retrieve-threat-schema', u:0.85, desc:'DM retrieval by activation + spreading'  },
+  { name:'assess-text-signal',     u:0.88, desc:'4-tier keyword grading → concern level'  },
+  { name:'assess-anomaly',         u:0.82, desc:'Bayesian P(threat|anomaly) update'        },
+  { name:'assess-tabular',         u:0.78, desc:'Z-score spike detection (tabular data)'   },
+  { name:'assess-image',           u:0.75, desc:'Image anomaly boost if score > 0.4'       },
+  { name:'correlate-modalities',   u:0.92, desc:'Multi-source convergence bonus +8%/src'   },
+  { name:'grade-final-concern',    u:0.95, desc:'Blend → tier → deliver reward signal'     },
+];
+
+function scoreText(text) {
+  const tl = text.toLowerCase();
+  const matched = []; 
+  const counts = { critical:0, high:0, medium:0, low:0 };
+  for (const [tier, words] of Object.entries(KEYWORDS)) {
+    for (const w of words) {
+      if (tl.includes(w)) { counts[tier]++; matched.push({w, tier}); }
+    }
+  }
+  const raw = Object.entries(counts).reduce((s,[t,c]) => s + KW_WEIGHTS[t]*c, 0);
+  const concern = 1 - Math.exp(-raw * 0.4);
+  const topTier = Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];
+  return { concern: Math.min(0.99, concern), matched: matched.slice(0,16), topTier, counts };
+}
+
+function bayesUpdate(prior, strength) {
+  const lik = strength > 0.5 ? 0.9 : 0.3;
+  return (lik * prior) / (lik * prior + (1 - lik) * (1 - prior));
+}
+
+function computeScenarios(concern, matchedSet, anomaly) {
+  const kws = new Set(matchedSet.map(m => m.w));
+  const probs = SCENARIOS.map(sc => {
+    let p = sc.base;
+    const hits = sc.kws.filter(k => kws.has(k)).length;
+    p += hits * 0.12;
+    if (concern > 0.7) p *= (['routine_activity','deception_operation'].includes(sc.key) ? 0.6 : 1.5);
+    else if (concern < 0.3) p *= (sc.key === 'routine_activity' ? 1.8 : 0.5);
+    p += anomaly * 0.08;
+    return { ...sc, p: Math.min(p, 0.98) };
+  });
+  const total = probs.reduce((s,x) => s+x.p, 0);
+  return probs.map(s => ({ ...s, p: Math.round(s.p/total*100)/100 }))
+              .sort((a,b) => b.p-a.p);
+}
+
+function makeChunks(text, files, matched) {
+  const chunks = [];
+  
+  // Schema chunk based on top keyword tier
+  const tierSchemas = {
+    critical: { name:'staging-schema',          isa:'threat-schema', domain:'border',  concern:'critical', pattern:'imminent-incursion'    },
+    high:     { name:'border-convoy-schema',     isa:'threat-schema', domain:'border',  concern:'high',     pattern:'resupply-or-offensive' },
+    medium:   { name:'surveillance-schema',      isa:'threat-schema', domain:'air',     concern:'medium',   pattern:'isr-collection'        },
+    low:      { name:'routine-schema',           isa:'threat-schema', domain:'general', concern:'low',      pattern:'no-threat'             },
+    none:     { name:'routine-schema',           isa:'threat-schema', domain:'general', concern:'low',      pattern:'no-threat'             },
+  };
+  
+  const tier = matched.length > 0 ?
+    (matched.some(m=>m.tier==='critical') ? 'critical' :
+     matched.some(m=>m.tier==='high')     ? 'high'     :
+     matched.some(m=>m.tier==='medium')   ? 'medium'   : 'low') : 'none';
+
+  const sc = tierSchemas[tier];
+  chunks.push({
+    id: 'CHUNK-' + Math.random().toString(36).slice(2,6).toUpperCase(),
+    source: 'TEXT INPUT',
+    tier: sc.concern,
+    activation: 0.72 + Math.random() * 0.25,
+    slots: {
+      isa: sc.isa,
+      domain: sc.domain,
+      concern: sc.concern,
+      pattern: sc.pattern,
+    }
+  });
+
+  // File-based chunks
+  files.forEach(f => {
+    const ft = getFileType(f.name);
+    const chunkTier = ft === 'img' ? 'medium' : tier;
+    chunks.push({
+      id: 'CHUNK-' + Math.random().toString(36).slice(2,6).toUpperCase(),
+      source: f.name,
+      tier: chunkTier,
+      activation: 0.5 + Math.random() * 0.4,
+      slots: {
+        isa: 'source-document',
+        type: ft,
+        filename: f.name,
+        size: fmtSize(f.size),
+      }
+    });
+  });
+
+  // Evidence chunk from keyword matches
+  if (matched.length > 0) {
+    chunks.push({
+      id: 'CHUNK-' + Math.random().toString(36).slice(2,6).toUpperCase(),
+      source: 'KEYWORD ANALYSIS',
+      tier: tier === 'none' ? 'low' : tier,
+      activation: 0.6 + matched.length * 0.03,
+      slots: {
+        isa: 'evidence-chunk',
+        keyword_count: String(matched.length),
+        top_tier: tier,
+        concern: String(Math.round(matched.length * 0.08 * 100)/100),
+      }
+    });
+  }
+
+  return chunks;
+}
+
+function makeWMEs(concern, anomaly, scenarios, rfScore) {
+  return [
+    { id:'S1', attr:'concern-level',    val:concern.toFixed(3),    isNew:false },
+    { id:'S1', attr:'anomaly-score',    val:anomaly.toFixed(3),    isNew:false },
+    { id:'S1', attr:'rf-threat',        val:rfScore.toFixed(3),    isNew:false },
+    { id:'S1', attr:'top-tier',         val:document._naireTier || 'unknown', isNew:false },
+    { id:'S1', attr:'task',             val:'threat-assessment',   isNew:false },
+    { id:'S1', attr:'scenarios-computed', val:'true',              isNew:true  },
+    { id:'S1', attr:`scenario-${scenarios[0].key}`, val:scenarios[0].p.toFixed(3), isNew:true },
+    { id:'S1', attr:`scenario-${scenarios[1].key}`, val:scenarios[1].p.toFixed(3), isNew:true },
+    { id:'S1', attr:'forecast-done',    val:'true',                isNew:true  },
+    { id:'S1', attr:'subgoal-done',     val:'true',                isNew:true  },
+    { id:'S1', attr:'recommendation-written', val:'true',          isNew:true  },
+  ];
+}
+
+// ══════════════════════════════════════════════════════════
+//  RENDER FUNCTIONS
+// ══════════════════════════════════════════════════════════
+function renderStats(concern, anomaly, confidence, numChunks) {
+  document.getElementById('svConcern').textContent = (concern * 100).toFixed(1) + '%';
+  document.getElementById('svAnomaly').textContent = (anomaly * 100).toFixed(1) + '%';
+  document.getElementById('svConf').textContent    = (confidence * 100).toFixed(1) + '%';
+  document.getElementById('svChunks').textContent  = numChunks;
+  ['sc1','sc2','sc3','sc4'].forEach(id => document.getElementById(id).classList.add('lit'));
+}
+
+function renderAlert(tier, recommendation, meta) {
+  const banner = document.getElementById('alertBanner');
+  const box = document.getElementById('tierBox');
+  banner.className = 'alert-banner ' + tier;
+  box.className = 'tier-box ' + tier;
+  box.textContent = tier;
+  document.getElementById('alertRec').textContent = recommendation;
+  document.getElementById('alertMeta').textContent = meta;
+}
+
+function renderSpikes(n = 16) {
+  const chart = document.getElementById('spikeChart');
+  chart.innerHTML = '';
+  const spikes = Array.from({length:n}, () => Math.random());
+  const max = Math.max(...spikes);
+  spikes.forEach(v => {
+    const col = document.createElement('div');
+    col.className = 'spike-col';
+    const bar = document.createElement('div');
+    bar.className = 'spike-bar';
+    const norm = v / max;
+    bar.style.height = Math.max(2, norm * 36) + 'px';
+    bar.style.background = norm > 0.7 ? 'var(--red)' : norm > 0.4 ? 'var(--amber)' : 'var(--glow3)';
+    col.appendChild(bar);
+    chart.appendChild(col);
+  });
+  document.getElementById('stdpDw').textContent = (Math.random() * 0.008 - 0.001).toFixed(5);
+}
+
+function renderSaliency(textW, tabW, imgW) {
+  const total = textW + tabW + imgW + 0.001;
+  const tp = Math.round(textW/total*100), imp = Math.round(tabW/total*100), ip = Math.round(imgW/total*100);
+  document.getElementById('salBars').innerHTML = [
+    { name:'Text',    pct:tp,  w:textW },
+    { name:'Tabular', pct:imp, w:tabW  },
+    { name:'Image',   pct:ip,  w:imgW  },
+  ].map(m => `
+    <div class="sal-row">
+      <div class="sal-name">${m.name}</div>
+      <div class="sal-bg"><div class="sal-fill" style="width:${m.pct}%"></div></div>
+      <div class="sal-pct">${m.pct}%</div>
+    </div>`).join('');
+}
+
+function renderScenarios(scenarios) {
+  document.getElementById('scenList').innerHTML = scenarios.map((sc,i) => `
+    <div class="scen-item">
+      <div class="scen-label">${sc.label}</div>
+      <div class="scen-bar-wrap">
+        <div class="scen-bar-fill" style="width:${Math.round(sc.p*100)}%"></div>
+      </div>
+      <div class="scen-pct">${Math.round(sc.p*100)}%</div>
+    </div>`).join('');
+}
+
+function renderKeywords(matched) {
+  if (!matched.length) {
+    document.getElementById('kwRow').innerHTML = '<div style="color:var(--txt3);font-size:0.6rem">No threat keywords matched</div>';
+    return;
+  }
+  document.getElementById('kwRow').innerHTML = matched.map(m =>
+    `<span class="kw-tag ${m.tier}">${m.w}</span>`
+  ).join('');
+}
+
+function renderChunks(chunks) {
+  document.getElementById('chunkGrid').innerHTML = chunks.map(c => {
+    const slotEntries = Object.entries(c.slots);
+    const actPct = Math.min(100, Math.round(c.activation * 100));
+    return `
+    <div class="chunk-card">
+      <div class="cc-head">
+        <span class="cc-id">${c.id}</span>
+        <span class="cc-source">${c.source}</span>
+        <span class="cc-tier ${c.tier}">${c.tier.toUpperCase()}</span>
+      </div>
+      <div class="cc-slots">
+        ${slotEntries.map(([k,v]) => `
+          <div class="cc-slot">${k.replace(/_/g,' ')}: <span>${v}</span></div>
+        `).join('')}
+      </div>
+      <div class="cc-activation">
+        <div class="ca-label">Activation</div>
+        <div class="ca-bar"><div class="ca-fill" style="width:${actPct}%"></div></div>
+        <div class="ca-val">${c.activation.toFixed(3)}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderProductions(firedNames) {
+  document.getElementById('prodList').innerHTML = ACT_R_PRODS.map(p => {
+    const fired = firedNames.includes(p.name);
+    const cls = fired ? 'prod-item fired' : 'prod-item';
+    const cnt = fired ? '1' : '0';
+    return `<div class="${cls}">
+      <div class="prod-name">${p.name}</div>
+      <div class="prod-u">U=${p.u.toFixed(2)}</div>
+      <div class="prod-cnt">${cnt}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderOpLog(scenarios, concern, impasse) {
+  const ops = [
+    { name:'simulate-scenarios', pref:'acceptable, best', cycle:1, desc:`Computed ${scenarios.length} scenario probabilities` },
+    { name:'generate-forecast',  pref:'acceptable',       cycle:2, desc:`Forecast: ${document._naireWindow || '—'}` },
+    ...(impasse ? [{ name:'resolve-uncertainty', pref:'acceptable, REQUIRE', cycle:3, desc:'Impasse: evidence insufficient — ISR requested' }] : []),
+    { name:'write-recommendation', pref:'acceptable',     cycle:impasse?4:3, desc:`Recommendation written to output-link` },
+  ];
+  document.getElementById('opLog').innerHTML = ops.map((op,i) => `
+    <div class="op-item${i===ops.length-1?' selected':''}">
+      <div style="display:flex;justify-content:space-between">
+        <div class="op-name">${op.name}</div>
+        <div class="op-cycle">DC-${op.cycle}</div>
+      </div>
+      <div class="op-pref">pref: [${op.pref}]</div>
+      <div class="op-desc">${op.desc}</div>
+    </div>`).join('');
+}
+
+function renderWMEs(wmes) {
+  document.getElementById('wmeList').innerHTML = wmes.map(w => `
+    <div class="wme-item${w.isNew?' new':''}">
+      (<span class="wme-id">${w.id}</span>
+       ^<span class="wme-attr">${w.attr}</span>
+       <span class="wme-val">${w.val}</span>)
+    </div>`).join('');
+}
+
+function renderForecast(scenarios, concern) {
+  const top = scenarios[0];
+  let window, conf;
+  if (concern > 0.75) { window = '12–24 hours'; conf = Math.min(0.97, 0.6 + concern*0.3); }
+  else if (concern > 0.55) { window = '24–72 hours'; conf = Math.min(0.97, 0.45 + concern*0.25); }
+  else if (concern > 0.35) { window = '72–120 hours'; conf = Math.min(0.97, 0.3 + concern*0.2); }
+  else { window = '>120 hours'; conf = Math.min(0.97, 0.15 + concern*0.1); }
+  document.getElementById('fcScenario').textContent = top.label.toUpperCase();
+  document.getElementById('fcWindow').textContent   = window;
+  document.getElementById('fcConf').textContent     = `Confidence: ${Math.round(conf*100)}%`;
+  document._naireWindow = window;
+}
+
+function renderImpasse(triggered, topProb) {
+  const container = document.getElementById('impasseContainer');
+  if (triggered) {
+    container.innerHTML = `
+      <div class="impasse-box">
+        <div class="ib-title">⚠ IMPASSE DETECTED</div>
+        <div class="ib-body">
+          Top scenario probability ${Math.round(topProb*100)}% &lt; 45% threshold.<br>
+          Soar created subgoal: <strong>resolve-uncertainty</strong><br>
+          Recommendations: request-additional-isr · cross-reference-historical · simulate-adversary-intent
+        </div>
+      </div>`;
+  } else {
+    container.innerHTML = `
+      <div style="font-size:0.6rem;color:var(--glow3);padding:4px;border-left:2px solid var(--glow3);background:rgba(0,255,136,0.03)">
+        ✓ No impasse — top scenario probability ${Math.round(topProb*100)}% sufficient for assessment
+      </div>`;
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  MAIN ANALYSIS PIPELINE
+// ══════════════════════════════════════════════════════════
+const LOADING_STEPS = [
+  'Rate-encoding text features into spike trains…',
+  'Applying STDP weight updates across 64 LIF neurons…',
+  'Running Isolation Forest anomaly detection…',
+  'Fusing modalities via PCA temporal reservoir…',
+  'Loading ACT-R declarative memory schemas…',
+  'Firing production rules — keyword triage phase…',
+  'Bayesian posterior update from anomaly evidence…',
+  'Correlating multi-modal evidence sources…',
+  'Grading final concern level — delivering reward…',
+  'Injecting WMEs into Soar working memory…',
+  'Running Soar decision procedure — proposal phase…',
+  'Preference resolution — selecting operators…',
+  'Applying operators — computing scenario probs…',
+  'Checking for impasse conditions…',
+  'Writing recommendation to output-link…',
+  'Compiling results — forming audit log entry…',
+];
+
+async function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function runAnalysis() {
+  const text = document.getElementById('intelText').value.trim();
+  if (!text && !loadedFiles.length) {
+    document.getElementById('intelText').style.borderColor = 'var(--amber)';
+    setTimeout(() => document.getElementById('intelText').style.borderColor = '', 1500);
+    return;
+  }
+
+  // Show loading
+  const overlay = document.getElementById('loadingOverlay');
+  overlay.classList.add('visible');
+  document.getElementById('analyzeBtn').disabled = true;
+
+  let stepI = 0;
+  const stepInterval = setInterval(() => {
+    document.getElementById('loStep').textContent = LOADING_STEPS[stepI % LOADING_STEPS.length];
+    stepI++;
+  }, 520);
+
+  // Reset pipeline
+  for (let i=1; i<=6; i++) setPipeStep(i, '', 'STANDBY');
+  setProgress(0);
+  document.querySelectorAll('.stat-card').forEach(c => c.classList.remove('lit'));
+
+  sysLog('─'.repeat(40));
+  sysLog(`Analysis initiated — session ${++sessionNum}`);
+  document.getElementById('sessionCount').textContent = `SESSION ${sessionNum}`;
+
+  await delay(400);
+
+  // ── PHASE 1: SNN encode ──────────────────────────────
+  setPipeStep(1, 'active', 'PROCESSING');
+  sysLog('Phase 1: SNN front-end encoding…', 'snn');
+  actrLog(`── SNN Encoding ──────────────────────`);
+  setProgress(8);
+  await delay(600);
+
+  const hasText    = !!text;
+  const hasFiles   = loadedFiles.length > 0;
+  const imgFiles   = loadedFiles.filter(f => getFileType(f.name) === 'img');
+  const docFiles   = loadedFiles.filter(f => ['pdf','docx','txt'].includes(getFileType(f.name)));
+  const textWeight = hasText ? 0.6 + Math.random()*0.2 : 0.1;
+  const tabWeight  = docFiles.length > 0 ? 0.2 + Math.random()*0.15 : 0.05;
+  const imgWeight  = imgFiles.length  > 0 ? 0.3 + Math.random()*0.2  : 0.05;
+
+  renderSpikes(16);
+  renderSaliency(textWeight, tabWeight, imgWeight);
+
+  const anomaly = 0.35 + Math.random() * 0.45;
+  actrLog(`TF-IDF encoding: ${hasText ? 16 : 0} text features`);
+  actrLog(`Tabular encoding: ${docFiles.length > 0 ? 8 : 0} features`);
+  actrLog(`Image encoding: ${imgFiles.length > 0 ? 16 : 0} features`);
+  actrLog(`LIF spike train: 64 neurons × 50 timesteps`);
+  actrLog(`STDP ΔW: ${(Math.random()*0.008-0.001).toFixed(5)}`);
+  sysLog(`SNN: anomaly_score=${anomaly.toFixed(3)}, latent_score=${(0.3+Math.random()*0.4).toFixed(3)}`);
+
+  setPipeStep(1, 'done', 'COMPLETE');
+  setProgress(16);
+  await delay(300);
+
+  // ── PHASE 2: Anomaly detect ──────────────────────────
+  setPipeStep(2, 'active', 'RUNNING');
+  sysLog('Phase 2: Isolation Forest anomaly detection…');
+  setProgress(28);
+  await delay(500);
+  sysLog(`Anomaly score: ${anomaly.toFixed(4)} (${anomaly > 0.6 ? 'ELEVATED' : anomaly > 0.4 ? 'MODERATE' : 'BASELINE'})`);
+  setPipeStep(2, 'done', 'COMPLETE');
+  setProgress(36);
+  await delay(300);
+
+  // ── PHASE 3: Chunk extraction ────────────────────────
+  setPipeStep(3, 'active', 'EXTRACTING');
+  sysLog('Phase 3: Forming declarative memory chunks…', 'actr');
+  setProgress(46);
+  await delay(700);
+
+  const { concern: kwConcern, matched, topTier } = scoreText(text);
+  const chunks = makeChunks(text, loadedFiles, matched);
+
+  actrLog(`Chunk extraction: ${chunks.length} chunks formed`);
+  chunks.forEach(c => actrLog(`  → ${c.id}: ${c.slots.isa || c.slots.type} [activation=${c.activation.toFixed(3)}]`));
+  renderChunks(chunks);
+  sysLog(`Chunks formed: ${chunks.length} entries added to declarative memory`);
+  document.getElementById('svChunks').textContent = chunks.length;
+  document.getElementById('sc4').classList.add('lit');
+
+  setPipeStep(3, 'done', 'COMPLETE');
+  setProgress(55);
+  await delay(300);
+
+  // ── PHASE 4: ACT-R triage ────────────────────────────
+  setPipeStep(4, 'active', 'DELIBERATING');
+  sysLog('Phase 4: ACT-R cognitive mid-layer…', 'actr');
+  actrLog(`── Cognitive Cycles ──────────────────`);
+  setProgress(65);
+  await delay(800);
+
+  const prior = 0.3 + 0.2 * anomaly;
+  const posterior = bayesUpdate(prior, anomaly);
+  const mods = [hasText, docFiles.length > 0, imgFiles.length > 0].filter(Boolean).length;
+  const corrBoost = mods >= 2 ? 0.08 * (mods - 1) : 0;
+
+  const firedProds = [];
+  const prodFired = async (name, msg) => {
+    firedProds.push(name);
+    actrLog(`Prod '${name}' FIRES → ${msg}`);
+    await delay(90);
+  };
+
+  await prodFired('encode-snn-state',       `phase → retrieve-schema`);
+  await prodFired('retrieve-threat-schema', `schema: ${chunks[0]?.slots?.isa || 'unknown'} retrieved`);
+  await prodFired('assess-text-signal',     `keyword_concern=${kwConcern.toFixed(3)}, ${matched.length} matches`);
+  await prodFired('assess-anomaly',         `prior=${prior.toFixed(3)} → posterior=${posterior.toFixed(3)}`);
+  if (docFiles.length > 0)     await prodFired('assess-tabular', 'tabular data present → z-score checked');
+  if (imgFiles.length > 0 && anomaly > 0.4) await prodFired('assess-image', `image anomaly boost applied`);
+  if (mods >= 2)                await prodFired('correlate-modalities', `${mods} modalities → +${(corrBoost*100).toFixed(0)}% boost`);
+
+  const rawConcern = 0.50*kwConcern + 0.30*posterior + 0.20*(0.3+Math.random()*0.4) + corrBoost;
+  const finalConcern = Math.min(0.98, rawConcern);
+
+  let tier;
+  if (finalConcern >= 0.75) tier = 'CRITICAL';
+  else if (finalConcern >= 0.55) tier = 'HIGH';
+  else if (finalConcern >= 0.35) tier = 'MEDIUM';
+  else tier = 'LOW';
+
+  document._naireTier = topTier;
+
+  await prodFired('grade-final-concern', `concern=${finalConcern.toFixed(4)} → tier=${tier}`);
+  renderProductions(firedProds);
+  renderKeywords(matched);
+  renderStats(finalConcern, anomaly, 0, chunks.length);
+
+  sysLog(`ACT-R: concern=${finalConcern.toFixed(4)}, tier=${tier}`);
+  setPipeStep(4, 'done', 'COMPLETE');
+  setProgress(76);
+  await delay(300);
+
+  // ── PHASE 5: Soar reasoning ──────────────────────────
+  setPipeStep(5, 'active', 'REASONING');
+  sysLog('Phase 5: Soar high-level reasoner…', 'soar');
+  setProgress(86);
+  await delay(900);
+
+  const rfScore = 0.40*finalConcern + 0.35*(0.3+Math.random()*0.6) + 0.25*anomaly;
+  const finalConf = Math.min(0.97, 0.40*finalConcern + 0.35*rfScore + 0.25*anomaly);
+
+  const scenarios = computeScenarios(finalConcern, matched, anomaly);
+  const topScenProb = scenarios[0].p;
+  const impasse = topScenProb < 0.45 || finalConcern < 0.35;
+
+  renderScenarios(scenarios);
+  renderForecast(scenarios, finalConcern);
+  renderOpLog(scenarios, finalConcern, impasse);
+  renderWMEs(makeWMEs(finalConcern, anomaly, scenarios, rfScore));
+  renderImpasse(impasse, topScenProb);
+
+  document.getElementById('svConf').textContent = (finalConf*100).toFixed(1)+'%';
+  document.getElementById('sc3').classList.add('lit');
+
+  sysLog(`Soar: ${scenarios.length} scenarios computed, top=${scenarios[0].label} (${Math.round(topScenProb*100)}%)`);
+  sysLog(`Impasse: ${impasse ? 'TRIGGERED — subgoal created' : 'none'}`);
+  setPipeStep(5, 'done', 'COMPLETE');
+  setProgress(94);
+  await delay(300);
+
+  // ── PHASE 6: Assessment ──────────────────────────────
+  setPipeStep(6, 'active', 'FINALIZING');
+  setProgress(98);
+  await delay(400);
+
+  // Build recommendation
+  let rec;
+  if (tier === 'CRITICAL') rec = 'IMMEDIATE ACTION REQUIRED: Escalate to command. Initiate response protocols.';
+  else if (tier === 'HIGH') rec = 'HIGH PRIORITY: Increase surveillance. Prepare contingency response.';
+  else if (tier === 'MEDIUM') rec = 'MONITOR CLOSELY: Assign collection assets. Re-assess within 6 hours.';
+  else rec = 'ROUTINE MONITORING: No immediate action required. Continue baseline collection.';
+
+  renderAlert(tier, rec, `Session: ${sessionNum} · ${new Date().toUTCString()} · ${firedProds.length} prods fired`);
+
+  renderStats(finalConcern, anomaly, finalConf, chunks.length);
+  document.getElementById('sc1').classList.add('lit');
+  document.getElementById('sc2').classList.add('lit');
+
+  setPipeStep(6, 'done', 'COMPLETE');
+  setProgress(100);
+
+  sysLog(`Assessment complete — tier=${tier}, confidence=${(finalConf*100).toFixed(1)}%`, 'result');
+  sysLog(`Top scenario: ${scenarios[0].label} (${Math.round(topScenProb*100)}%)`, 'result');
+
+  await delay(300);
+  clearInterval(stepInterval);
+  overlay.classList.remove('visible');
+  document.getElementById('analyzeBtn').disabled = false;
+
+  // Switch to ACT-R tab to show trace
+  document.querySelectorAll('.tab-btn')[0].click();
+}
+</script>
+</body>
+</html>
